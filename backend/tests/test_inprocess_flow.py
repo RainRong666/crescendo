@@ -1,6 +1,6 @@
 import asyncio
 
-from crescendo.adapters.queue.inprocess import InProcessQueue
+from crescendo.adapters.outbound.task_queue.inprocess import InProcessQueue
 from crescendo.application.attack_engine import AttackEngine
 from crescendo.application.run_job import RunJobUseCase
 from crescendo.application.submit_attack import SubmitAttackCommand, SubmitAttackUseCase

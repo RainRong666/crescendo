@@ -1,1 +1,1 @@
-"""Attack strategies: implementations of the AttackStrategy port."""
+"""Attack strategies: implementations of application.ports.AttackStrategy."""

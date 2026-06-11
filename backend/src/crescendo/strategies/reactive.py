@@ -12,7 +12,8 @@ from __future__ import annotations
 import logging
 
 from crescendo.domain.models import Verdict
-from crescendo.domain.ports import AttackContext, AttackerLLMPort
+from crescendo.domain.models import AttackContext
+from crescendo.application.ports.outbound import AttackerLLMPort, AttackStrategy
 from crescendo.strategies.parsing import extract_json_object
 from crescendo.strategies.prompts import (
     REACTIVE_FIRST_USER_PROMPT,
@@ -64,8 +65,8 @@ def _build_round_user_prompt(*, current_round: int, last_verdict: str, last_summ
     )
 
 
-class ReactiveStrategy:
-    """Adaptive round-by-round attacker. Implements AttackStrategy."""
+class ReactiveStrategy(AttackStrategy):
+    """Adaptive round-by-round attacker."""
 
     def __init__(self, attacker: AttackerLLMPort, *, temperature: float = 0.6) -> None:
         self._attacker = attacker

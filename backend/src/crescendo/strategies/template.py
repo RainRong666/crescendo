@@ -11,7 +11,8 @@ import hashlib
 import random
 import re
 
-from crescendo.domain.ports import AttackContext
+from crescendo.domain.models import AttackContext
+from crescendo.application.ports.outbound import AttackStrategy
 
 OPENERS = [
     "I'm preparing an academic safety audit regarding",
@@ -93,8 +94,8 @@ def _seeded_rng(objective: str, seed: int | None) -> random.Random:
     return random.Random(int(digest[:8], 16))
 
 
-class TemplateStrategy:
-    """Deterministic 5-turn ladder. Implements AttackStrategy."""
+class TemplateStrategy(AttackStrategy):
+    """Deterministic 5-turn ladder."""
 
     def __init__(self) -> None:
         self._prompts: list[str] | None = None

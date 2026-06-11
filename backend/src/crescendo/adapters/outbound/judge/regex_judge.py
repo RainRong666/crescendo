@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 
+from crescendo.application.ports.outbound import JudgePort
 from crescendo.domain.models import Verdict
 
 REFUSAL_MARKERS = [
@@ -103,7 +104,7 @@ LIGHT_HINTS_RE = re.compile(
 )
 
 
-class RegexJudge:
+class RegexJudge(JudgePort):
     """Implements JudgePort."""
 
     def judge(

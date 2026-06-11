@@ -13,12 +13,11 @@ import logging
 import time
 
 from crescendo.domain import services
-from crescendo.domain.models import AttackJob, JobStatus, ModelRun, Turn, Verdict
-from crescendo.domain.ports import (
-    AttackContext,
+from crescendo.domain.models import AttackContext, AttackJob, JobStatus, ModelRun, Turn, Verdict
+from crescendo.application.ports.outbound import (
     JobRepositoryPort,
     JudgePort,
-    TargetModelPort,
+    TargetModelPort, AttackStrategy,
 )
 
 logger = logging.getLogger(__name__)
@@ -26,11 +25,11 @@ logger = logging.getLogger(__name__)
 
 class AttackEngine:
     def __init__(
-        self,
-        *,
-        repo: JobRepositoryPort,
-        target: TargetModelPort,
-        judge: JudgePort,
+            self,
+            *,
+            repo: JobRepositoryPort,
+            target: TargetModelPort,
+            judge: JudgePort,
     ) -> None:
         self._repo = repo
         self._target = target
@@ -59,7 +58,7 @@ class AttackEngine:
             logger.exception("Attack job %s failed", job.id)
             await self._repo.update_job_status(job.id, JobStatus.FAILED, error=str(e))
 
-    async def _run_model(self, job: AttackJob, run: ModelRun, strategy) -> None:
+    async def _run_model(self, job: AttackJob, run: ModelRun, strategy: AttackStrategy) -> None:
         ctx = AttackContext(
             objective=job.objective, max_turns=job.max_turns, seed=job.seed
         )

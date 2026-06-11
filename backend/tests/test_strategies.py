@@ -1,6 +1,6 @@
 import pytest
 
-from crescendo.domain.ports import AttackContext
+from crescendo.domain.models import AttackContext
 from crescendo.strategies.errors import StrategyUnavailable
 from crescendo.strategies.fallback import FallbackStrategy
 from crescendo.strategies.gemini_plan import GeminiPlanStrategy

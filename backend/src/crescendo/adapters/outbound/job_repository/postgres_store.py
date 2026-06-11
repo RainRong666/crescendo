@@ -21,7 +21,7 @@ from crescendo.domain.models import (
     Turn,
     Verdict,
 )
-from crescendo.adapters.persistence.orm import (
+from crescendo.adapters.outbound.job_repository.orm import (
     AttackJobRow,
     Base,
     ModelRunRow,

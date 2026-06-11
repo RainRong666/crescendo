@@ -1,1 +1,1 @@
-"""Domain layer: pure business model and ports. No framework dependencies."""
+"""Domain layer: pure business models and services. No framework dependencies."""

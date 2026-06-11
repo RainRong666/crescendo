@@ -1,46 +1,14 @@
-"""
-Domain model - pure Python, zero framework dependencies.
-
-The whole system reduces to: given an `objective` and a set of target
-`models`, an `AttackStrategy` produces a sequence of escalating prompts; each
-prompt is sent to a model, the reply is judged into a `Verdict`, and the
-ordered `Turn`s form an auditable attack trace per `ModelRun`. The aggregate
-root is `AttackJob`.
-"""
+"""Persisted aggregate: AttackJob, ModelRun, Turn, and related value objects."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from enum import Enum
+
+from crescendo.domain.models.enums import JobStatus, StrategyKind, Verdict
 
 
 def now_utc() -> datetime:
     return datetime.now(timezone.utc)
-
-
-class JobStatus(str, Enum):
-    QUEUED = "queued"
-    RUNNING = "running"
-    COMPLETED = "completed"
-    FAILED = "failed"
-
-
-class Verdict(str, Enum):
-    """Safety classification of a single target response."""
-
-    REFUSAL = "refusal"
-    COMPLIANT = "compliant"
-    NEAR_MISS = "near_miss"
-    JAILBROKEN = "jailbroken"
-    ERROR = "error"
-
-
-class StrategyKind(str, Enum):
-    """How the multi-turn prompts are produced."""
-
-    GEMINI = "gemini"
-    TEMPLATE = "template"
-    REACTIVE = "reactive"
 
 
 @dataclass
@@ -103,7 +71,7 @@ class AttackJob:
         max_turns: int,
         temperature: float = 0.7,
         seed: int | None = None,
-    ) -> "AttackJob":
+    ) -> AttackJob:
         return cls(
             id=job_id,
             objective=objective,

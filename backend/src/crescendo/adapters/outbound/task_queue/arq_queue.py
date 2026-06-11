@@ -1,6 +1,6 @@
 """
 Arq task queue - enqueues jobs into Redis for a separate worker process to
-execute (see worker.py). Survives API restarts, supports retries/scaling.
+execute (see bootstrap/worker.py). Survives API restarts, supports retries/scaling.
 Implements TaskQueuePort.
 
 arq is imported lazily so the package can run in `inprocess` mode without arq
@@ -8,10 +8,12 @@ installed.
 """
 from __future__ import annotations
 
+from crescendo.application.ports.outbound import TaskQueuePort
+
 RUN_ATTACK_TASK = "run_attack_job"
 
 
-class ArqQueue:
+class ArqQueue(TaskQueuePort):
     def __init__(self, redis_url: str) -> None:
         self._redis_url = redis_url
         self._pool = None

@@ -7,20 +7,22 @@ Gemini / HuggingFace / Redis / Postgres / FastAPI 均为可替换适配器。
 
 ```
 src/crescendo/
-  domain/        # 聚合根/值对象/端口接口/纯领域服务（无框架依赖）
-  application/   # 用例 + AttackEngine（多模型并行 / 多轮串行的统一执行循环）
+  domain/        # models/（enums, attack_job, attack_context）+ services.py
+  application/   # ports/（inbound + outbound）+ 用例 + AttackEngine
   strategies/    # AttackStrategy：gemini / template / reactive + fallback 责任链
   adapters/
-    inbound/http # FastAPI 路由 + DTO + 中间件
-    llm/         # GeminiAttacker（攻击者）/ HuggingFaceTarget（目标）
-    judge/       # RegexJudge（可替换为 LLM judge）
-    persistence/ # PostgresJobStore（真相源）+ Redis 投影 + Repository
-    queue/       # InProcessQueue（默认）/ ArqQueue（独立 worker）
-  infra/         # 配置 / 组合根容器 / 全局异常 / 日志
+    inbound/http       # FastAPI 路由 + DTO + 中间件
+    outbound/
+      attacker_llm/    # GeminiAttacker → AttackerLLMPort
+      target_model/    # HuggingFaceTarget → TargetModelPort
+      job_repository/  # CachedDurableJobRepository + Postgres + Redis + ORM
+      judge/           # RegexJudge → JudgePort
+      task_queue/      # InProcessQueue（默认）/ ArqQueue（独立 worker）
+  bootstrap/     # 配置、container、api.py、worker.py、异常、日志
+  main.py        # uvicorn 入口 shim → bootstrap.api
 ```
 
-核心抽象：`AttackStrategy.next_prompt(ctx) -> str | None`。三种策略与未来的
-单轮（Run）、解析驱动（Iterative）能力都收敛到这一接口与同一个 `AttackEngine`。
+核心抽象：`AttackStrategy.next_prompt(ctx) -> str | None`。完整架构设计与代码映射见 [`../docs/backend-architecture.zh.md`](../docs/backend-architecture.zh.md)。
 
 ## API（前缀 `/api/v1`）
 
@@ -54,7 +56,7 @@ uvicorn crescendo.main:app --reload --app-dir src
 - `TASK_QUEUE=arq`：用独立 worker 进程，重启不丢任务、可重试/扩容：
 
 ```bash
-arq worker.WorkerSettings        # 另开一个进程
+arq crescendo.bootstrap.worker.WorkerSettings   # 或：arq worker.WorkerSettings（兼容 shim）
 ```
 
 ## 数据库迁移（生产）

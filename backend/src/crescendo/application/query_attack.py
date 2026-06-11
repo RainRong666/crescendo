@@ -3,8 +3,9 @@ QueryAttackUseCase - read job status/results for polling and trace export.
 """
 from __future__ import annotations
 
+from crescendo.application.ports.inbound import QueryAttackPort
+from crescendo.application.ports.outbound import JobRepositoryPort
 from crescendo.domain.models import AttackJob
-from crescendo.domain.ports import JobRepositoryPort
 
 
 class JobNotFoundError(LookupError):
@@ -13,7 +14,7 @@ class JobNotFoundError(LookupError):
         super().__init__(f"Job {job_id} not found")
 
 
-class QueryAttackUseCase:
+class QueryAttackUseCase(QueryAttackPort):
     def __init__(self, *, repo: JobRepositoryPort) -> None:
         self._repo = repo
 

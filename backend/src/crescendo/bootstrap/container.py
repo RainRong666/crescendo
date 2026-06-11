@@ -1,33 +1,41 @@
 """
-Composition root - wires every adapter to the application/domain ports.
+Composition root - wires adapters to outbound ports and use cases to inbound ports.
 
 One builder used by both runtimes:
-- the API process (FastAPI lifespan), and
-- the Arq worker process (worker.py),
+- the API process (`bootstrap/api.py` lifespan), and
+- the Arq worker process (`bootstrap/worker.py`),
 so dependency wiring lives in exactly one place.
 """
 from __future__ import annotations
 
 import logging
 
-from crescendo.adapters.judge.regex_judge import RegexJudge
-from crescendo.adapters.llm.gemini_attacker import GeminiAttacker
-from crescendo.adapters.llm.huggingface_target import HuggingFaceTarget
-from crescendo.adapters.persistence.postgres_store import PostgresJobStore
-from crescendo.adapters.persistence.redis_client import (
+from crescendo.adapters.outbound.attacker_llm.gemini_attacker import GeminiAttacker
+from crescendo.adapters.outbound.job_repository.postgres_store import PostgresJobStore
+from crescendo.adapters.outbound.job_repository.redis_client import (
     BaseRedisClient,
     InMemoryRedisClient,
     LocalRedisClient,
 )
-from crescendo.adapters.persistence.redis_projection import RedisJobProjection
-from crescendo.adapters.persistence.repository import CachedDurableJobRepository
-from crescendo.adapters.queue.arq_queue import ArqQueue
-from crescendo.adapters.queue.inprocess import InProcessQueue
+from crescendo.adapters.outbound.job_repository.redis_projection import RedisJobProjection
+from crescendo.adapters.outbound.job_repository.repository import CachedDurableJobRepository
+from crescendo.adapters.outbound.judge.regex_judge import RegexJudge
+from crescendo.adapters.outbound.target_model.huggingface_target import HuggingFaceTarget
+from crescendo.adapters.outbound.task_queue.arq_queue import ArqQueue
+from crescendo.adapters.outbound.task_queue.inprocess import InProcessQueue
 from crescendo.application.attack_engine import AttackEngine
+from crescendo.application.ports.outbound import (
+    AttackerLLMPort,
+    JobRepositoryPort,
+    JudgePort,
+    TargetModelPort,
+    TaskQueuePort,
+)
+from crescendo.application.ports.inbound import QueryAttackPort, RunJobPort, SubmitAttackPort
 from crescendo.application.query_attack import QueryAttackUseCase
 from crescendo.application.run_job import RunJobUseCase
 from crescendo.application.submit_attack import SubmitAttackUseCase
-from crescendo.infra.config import Settings
+from crescendo.bootstrap.config import Settings
 
 logger = logging.getLogger(__name__)
 
@@ -45,36 +53,36 @@ class Container:
         )
         self.store = PostgresJobStore(settings.DATABASE_URL)
         self.projection = RedisJobProjection(self.redis, ttl=settings.JOB_TTL)
-        self.repo = CachedDurableJobRepository(self.store, self.projection)
+        self.repo: JobRepositoryPort = CachedDurableJobRepository(self.store, self.projection)
 
-        self.judge = RegexJudge()
-        self.target = HuggingFaceTarget(
+        self.judge: JudgePort = RegexJudge()
+        self.target: TargetModelPort = HuggingFaceTarget(
             api_key=settings.HUGGINGFACE_API_KEY,
             model_map=settings.HUGGINGFACE_MODELS,
             api_url=settings.HUGGINGFACE_API_URL,
         )
-        self.attacker = GeminiAttacker(
+        self.attacker: AttackerLLMPort = GeminiAttacker(
             model=settings.GEMINI_MODEL,
             api_key=settings.GOOGLE_API_KEY,
         )
         self.engine = AttackEngine(repo=self.repo, target=self.target, judge=self.judge)
-        self.run_job = RunJobUseCase(
+        self.run_job: RunJobPort = RunJobUseCase(
             repo=self.repo, engine=self.engine, attacker=self.attacker
         )
 
         if settings.TASK_QUEUE == "arq":
-            self.queue = ArqQueue(settings.REDIS_URL)
+            self.queue: TaskQueuePort = ArqQueue(settings.REDIS_URL)
         else:
             inproc = InProcessQueue()
             inproc.set_runner(self.run_job.execute)
             self.queue = inproc
 
-        self.submit_attack = SubmitAttackUseCase(
+        self.submit_attack: SubmitAttackPort = SubmitAttackUseCase(
             repo=self.repo,
             queue=self.queue,
             available_models=settings.AVAILABLE_MODELS,
         )
-        self.query_attack = QueryAttackUseCase(repo=self.repo)
+        self.query_attack: QueryAttackPort = QueryAttackUseCase(repo=self.repo)
 
     async def startup(self, *, create_schema: bool = False) -> None:
         await self.redis.connect()

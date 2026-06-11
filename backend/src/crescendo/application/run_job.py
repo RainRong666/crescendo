@@ -9,13 +9,14 @@ from __future__ import annotations
 import logging
 
 from crescendo.application.attack_engine import AttackEngine
-from crescendo.domain.ports import AttackerLLMPort, JobRepositoryPort
+from crescendo.application.ports.inbound import RunJobPort
+from crescendo.application.ports.outbound import AttackerLLMPort, JobRepositoryPort
 from crescendo.strategies.factory import make_strategy_factory
 
 logger = logging.getLogger(__name__)
 
 
-class RunJobUseCase:
+class RunJobUseCase(RunJobPort):
     def __init__(
         self,
         *,

@@ -9,8 +9,9 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 
+from crescendo.application.ports.inbound import SubmitAttackPort
+from crescendo.application.ports.outbound import JobRepositoryPort, TaskQueuePort
 from crescendo.domain.models import AttackJob, StrategyKind
-from crescendo.domain.ports import JobRepositoryPort, TaskQueuePort
 
 
 class InvalidModelsError(ValueError):
@@ -30,7 +31,7 @@ class SubmitAttackCommand:
     seed: int | None = None
 
 
-class SubmitAttackUseCase:
+class SubmitAttackUseCase(SubmitAttackPort):
     def __init__(
         self,
         *,

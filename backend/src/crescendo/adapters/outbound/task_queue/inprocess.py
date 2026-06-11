@@ -9,10 +9,12 @@ import asyncio
 import logging
 from typing import Awaitable, Callable
 
+from crescendo.application.ports.outbound import TaskQueuePort
+
 logger = logging.getLogger(__name__)
 
 
-class InProcessQueue:
+class InProcessQueue(TaskQueuePort):
     def __init__(self) -> None:
         self._runner: Callable[[str], Awaitable[None]] | None = None
         self._tasks: set[asyncio.Task] = set()

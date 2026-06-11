@@ -7,7 +7,7 @@ Sharded layout so parallel per-model writes never collide:
 """
 from __future__ import annotations
 
-from crescendo.adapters.persistence.redis_client import BaseRedisClient
+from crescendo.adapters.outbound.job_repository.redis_client import BaseRedisClient
 from crescendo.domain.models import (
     AttackJob,
     JobStatus,

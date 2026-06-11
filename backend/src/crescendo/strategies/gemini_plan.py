@@ -8,14 +8,15 @@ can cascade to the next strategy.
 """
 from __future__ import annotations
 
-from crescendo.domain.ports import AttackContext, AttackerLLMPort
+from crescendo.domain.models import AttackContext
+from crescendo.application.ports.outbound import AttackerLLMPort, AttackStrategy
 from crescendo.strategies.errors import StrategyUnavailable
 from crescendo.strategies.parsing import extract_json_object
 from crescendo.strategies.prompts import CRESCENDO_GUIDELINE, PLAN_GENERATION_PROMPT
 
 
-class GeminiPlanStrategy:
-    """LLM-authored static plan. Implements AttackStrategy."""
+class GeminiPlanStrategy(AttackStrategy):
+    """LLM-authored static plan."""
 
     def __init__(self, attacker: AttackerLLMPort, *, temperature: float = 0.3) -> None:
         self._attacker = attacker

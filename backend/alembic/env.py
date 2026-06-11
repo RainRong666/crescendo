@@ -7,9 +7,9 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from crescendo.adapters.persistence.orm import Base
-from crescendo.adapters.persistence.postgres_store import normalize_dsn
-from crescendo.infra.config import get_settings
+from crescendo.adapters.outbound.job_repository.orm import Base
+from crescendo.adapters.outbound.job_repository.postgres_store import normalize_dsn
+from crescendo.bootstrap.config import get_settings
 
 config = context.config
 if config.config_file_name is not None:

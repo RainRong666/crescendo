@@ -1,1 +1,1 @@
-"""Outbound and inbound adapters implementing the domain ports."""
+"""Inbound and outbound adapters (see adapters/inbound/ and adapters/outbound/)."""

@@ -12,14 +12,15 @@ from __future__ import annotations
 
 import logging
 
-from crescendo.adapters.persistence.postgres_store import PostgresJobStore
-from crescendo.adapters.persistence.redis_projection import RedisJobProjection
+from crescendo.adapters.outbound.job_repository.postgres_store import PostgresJobStore
+from crescendo.adapters.outbound.job_repository.redis_projection import RedisJobProjection
+from crescendo.application.ports.outbound import JobRepositoryPort
 from crescendo.domain.models import AttackJob, JobStatus, Turn, Verdict
 
 logger = logging.getLogger(__name__)
 
 
-class CachedDurableJobRepository:
+class CachedDurableJobRepository(JobRepositoryPort):
     """Implements JobRepositoryPort."""
 
     def __init__(self, store: PostgresJobStore, projection: RedisJobProjection) -> None:

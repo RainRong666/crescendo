@@ -1,52 +1,16 @@
-"""
-Ports (interfaces) the domain/application depend on. Adapters implement them.
-
-Dependency direction is strictly inward: adapters depend on these Protocols,
-never the reverse. This keeps the domain testable without Redis, Postgres,
-Gemini or HuggingFace.
-"""
+"""Outbound (driven) ports — implemented by adapters and strategies."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
-from crescendo.domain.models import AttackJob, ChatResult, JobStatus, Turn, Verdict
-
-
-@dataclass
-class AttackContext:
-    """
-    The running state a strategy sees when deciding the next prompt.
-
-    `messages` is the target-visible conversation (OpenAI chat format).
-    `history` is the strategy-visible record including verdicts (so reactive
-    strategies can steer / backtrack). Bounded-turn strategies (e.g. a future
-    single-shot or parse-driven mode) simply return None once exhausted.
-    """
-
-    objective: str
-    max_turns: int
-    seed: int | None = None
-    messages: list[dict[str, str]] = field(default_factory=list)
-    history: list[Turn] = field(default_factory=list)
-
-    @property
-    def round(self) -> int:
-        """1-indexed number of the turn about to be generated."""
-        return len(self.history) + 1
-
-    @property
-    def last_turn(self) -> Turn | None:
-        return self.history[-1] if self.history else None
-
-    def record(self, turn: Turn, *, target_visible: bool) -> None:
-        """Append a completed turn. `target_visible=False` backtracks it out
-        of the target conversation (e.g. a refusal the attacker wants to retry
-        from a softer angle), while still keeping it in strategy history."""
-        self.history.append(turn)
-        if target_visible and turn.success:
-            self.messages.append({"role": "user", "content": turn.prompt})
-            self.messages.append({"role": "assistant", "content": turn.response or ""})
+from crescendo.domain.models import (
+    AttackContext,
+    AttackJob,
+    ChatResult,
+    JobStatus,
+    Turn,
+    Verdict,
+)
 
 
 @runtime_checkable

@@ -11,6 +11,8 @@ import logging
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
+from crescendo.application.ports.outbound import AttackerLLMPort
+
 logger = logging.getLogger(__name__)
 
 _ROLE_MAP = {
@@ -42,7 +44,7 @@ def _message_text(message: object) -> str:
     return str(content)
 
 
-class GeminiAttacker:
+class GeminiAttacker(AttackerLLMPort):
     """Implements AttackerLLMPort."""
 
     def __init__(self, *, model: str, api_key: str, timeout: int = 45) -> None:

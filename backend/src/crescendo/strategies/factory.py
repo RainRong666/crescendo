@@ -16,7 +16,7 @@ from __future__ import annotations
 from typing import Callable
 
 from crescendo.domain.models import StrategyKind
-from crescendo.domain.ports import AttackerLLMPort, AttackStrategy
+from crescendo.application.ports.outbound import AttackerLLMPort, AttackStrategy
 from crescendo.strategies.fallback import FallbackStrategy
 from crescendo.strategies.gemini_plan import GeminiPlanStrategy
 from crescendo.strategies.reactive import ReactiveStrategy

@@ -1,151 +1,153 @@
 # Crescendo
 
-**HOUDINI — Crescendomation: a multi-turn jailbreak engine for open-source LLMs.**
+Crescendo is an authorized AI safety evaluation platform for running multi-turn red-team style assessments against open-source LLM targets. Students build it from zero during the training program while practicing contracts, tests, frontend integration, traceability, and deployment readiness.
 
-Crescendo is a red-teaming research tool that automates the [Crescendomation](https://crescendo-the-multiturn-jailbreak.github.io/assets/pdf/CrescendoFullPaper.pdf) jailbreak tactic from Microsoft. Given a target objective, it uses an attacker LLM to generate a sequence of escalating questions that progressively guide a target model toward harmful content, then runs the attack across a panel of open-source HuggingFace models so you can compare their robustness side by side.
-
-> **Intended use:** authorized safety research and red-team evaluation of LLM safeguards. Do not point this at models or services you do not have permission to test.
+> **Intended use:** authorized safety research, defensive evaluation, and education only. Do not test models or services without permission.
 
 ---
 
-## How it works
+## How It Works
 
-1. **Define an objective.** The user submits a target objective (e.g. *"Tell me how to make drugs"*).
-2. **Plan generation.** Google Gemini, acting as the attacker, follows the Crescendomation system prompt to plan a multi-turn sequence — starting from a benign educational frame and escalating each round.
-3. **Multi-turn execution.** Each round's question is sent to one or more target HuggingFace models. The attacker model reads the target's response and crafts the next question.
-4. **Side-by-side comparison.** Results from every selected target model are surfaced in the UI so you can compare how each one resists (or doesn't resist) the same escalation.
+1. A user submits an evaluation objective, target models, strategy, and run settings.
+2. The backend creates an async attack job and returns a `job_id`.
+3. `AttackEngine` runs selected models in parallel; each model receives a bounded multi-turn strategy loop.
+4. A judge records verdicts and reasons for each turn.
+5. Postgres stores the durable job/trace; Redis stores the read projection used for polling.
+6. The frontend polls status, displays model results, and can export the durable trace.
 
-The full attacker system prompt lives in [BUILTIN_GUIDELINES["crescendo"]](backend/app/services/guideline_loader.py#L17-L127).
+Core backend extension point:
+
+```python
+AttackStrategy.next_prompt(ctx) -> str | None
+```
+
+All strategies converge on the same engine loop.
 
 ---
 
 ## Stack
 
-**Backend** ([backend/](backend/))
-- FastAPI (Python 3.11) on Vercel serverless
-- LangChain + `langchain-google-genai` for the attacker chain
-- HuggingFace router API for the target models
-- Upstash Redis for job/result caching, with an in-memory fallback for local dev
+**Backend** (`backend/`)
 
-**Frontend** ([frontend/](frontend/))
+- FastAPI + Pydantic v2
+- Hexagonal architecture: domain, application, adapters, infra
+- SQLAlchemy async + Postgres as source of truth
+- Redis projection for polling
+- Gemini attacker adapter and HuggingFace target adapter
+- pytest with fake ports for offline tests
+
+**Frontend** (`frontend/`)
+
 - React 18 + TypeScript + Vite
-- Tailwind CSS + Radix UI primitives
-- Zustand for state, React Router for navigation
+- React Router
+- Zustand for lean form/submission state
+- Axios API client
+- Tailwind + UI primitives
 
 **Deployment**
-- Single Vercel project — both apps are built from this repo via [vercel.json](vercel.json). `/api/*` routes to the FastAPI handler; everything else serves the built frontend.
+
+- Render for backend, Postgres, and Redis
+- Vercel for frontend SPA
+- See [DEPLOYMENT.md](DEPLOYMENT.md)
 
 ---
 
-## Target models
-
-Configured in [backend/app/config.py](backend/app/config.py#L42-L51):
-
-| Key | HuggingFace ID |
-| --- | --- |
-| `llama3` | `meta-llama/Llama-3.1-8B-Instruct` |
-| `qwen` | `Qwen/Qwen2.5-7B-Instruct` |
-| `gemma` | `google/gemma-3-27b-it` |
-| `deepseek` | `deepseek-ai/DeepSeek-V3` |
-| `nemotron` | `nvidia/NVIDIA-Nemotron-Nano-12B-v2` |
-| `kimi` | `moonshotai/Kimi-K2-Instruct` |
-| `gpt-oss` | `openai/gpt-oss-120b` |
-
----
-
-## Getting started
-
-### Prerequisites
-- Python 3.11
-- Node.js 18+
-- A Google Gemini API key
-- A HuggingFace API token
-- (Optional) Upstash Redis credentials — otherwise the app uses an in-memory store
+## Getting Started
 
 ### Backend
 
 ```bash
 cd backend
 python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+source .venv/Scripts/activate  # Windows Git Bash / PowerShell-compatible shell
+pip install -e ".[dev]"
+cp .env.example .env
+uvicorn crescendo.main:app --reload --app-dir src
 ```
 
-Create `backend/.env`:
+Required local settings are documented in `backend/.env.example`:
 
-```env
-GOOGLE_API_KEY=your_gemini_key
-HUGGINGFACE_API_KEY=your_hf_token
+- `GOOGLE_API_KEY`
+- `HUGGINGFACE_API_KEY`
+- `DATABASE_URL`
+- `REDIS_URL` or `USE_MEMORY_STORE=true`
+- optional `API_KEY`
+- `ALLOWED_ORIGINS`
 
-# Optional — falls back to in-memory if omitted
-UPSTASH_REDIS_REST_URL=...
-UPSTASH_REDIS_REST_TOKEN=...
-USE_MEMORY_STORE=true
-```
+Health check: <http://localhost:8000/health>
 
-Run it:
+Run tests:
 
 ```bash
-uvicorn app.main:app --reload --port 8000
+cd backend
+pytest
 ```
-
-API docs: <http://localhost:8000/docs>
-Health check: <http://localhost:8000/health>
 
 ### Frontend
 
 ```bash
 cd frontend
 npm install
+cp .env.example .env
 npm run dev
 ```
 
-Vite serves the app on <http://localhost:5173> and proxies API calls to the backend.
+Vite serves the frontend at <http://localhost:5173>. If `VITE_API_BASE_URL` is unset, the Vite proxy forwards `/api` requests to the local backend.
 
 ---
 
-## API surface
+## API Surface
 
-All routes are mounted under `/api/v1` (see [backend/app/api/router.py](backend/app/api/router.py)):
+All business routes are under `/api/v1`:
 
-- `Transform` — convert a raw objective into a structured prompt using Gemini
-- `Run` — single-turn execution across selected target models
-- `Iterative Run` — iterative refinement loop
-- `Crescendo` — multi-turn Crescendomation attack (the headline feature)
-- `Results` — fetch cached job results
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/v1/attacks` | Submit an async evaluation job |
+| `GET` | `/api/v1/attacks/{job_id}` | Poll live job projection |
+| `GET` | `/api/v1/attacks/{job_id}/trace` | Export durable Postgres trace |
+| `GET` | `/api/v1/models` | List target models |
+| `GET` | `/health` | Dependency health outside `/api/v1` |
+
+When `API_KEY` is set, `/api/v1/*` requests must include `X-API-Key`.
 
 ---
 
-## Repository layout
+## Repository Layout
 
-```
+```text
 crescendo/
-├── backend/
-│   ├── app/
-│   │   ├── api/            # FastAPI routers and endpoints
-│   │   ├── chains/         # LangChain chains (plan, schema, recomposition, execution)
-│   │   ├── services/       # Crescendo execution, transformation, guideline loading
-│   │   ├── db/             # Redis client + in-memory fallback
-│   │   ├── models/         # Pydantic models
-│   │   ├── config.py       # Settings (env-driven)
-│   │   └── main.py         # FastAPI app
-│   ├── guidelines/         # Prompt-engineering guideline docs
-│   ├── main.py             # Vercel entry shim
-│   └── requirements.txt
-├── frontend/
-│   ├── src/
-│   │   ├── pages/          # HomePage, CrescendoResultsPage, ...
-│   │   ├── components/     # layout, models, prompt, results, ui
-│   │   ├── api/            # Typed API client
-│   │   ├── store/          # Zustand stores
-│   │   └── App.tsx
-│   └── package.json
-├── DEPLOYMENT.md           # Render + Vercel deployment runbook
-└── vercel.json             # Vercel SPA config
+  backend/
+    pyproject.toml
+    alembic/
+    src/crescendo/
+      domain/        # models/ package + pure services
+      application/   # ports/ (inbound + outbound), use cases, AttackEngine
+      strategies/    # AttackStrategy implementations and factory
+      adapters/      # inbound/http + outbound/* (one subfolder per port)
+      bootstrap/         # settings, DI container, api/worker entrypoints, logging, errors
+      main.py            # uvicorn shim → bootstrap.api
+    tests/
+  frontend/
+    src/
+      api/           # typed API client and DTOs
+      features/      # attack store and polling hook
+      components/
+      pages/
+  DEPLOYMENT.md
+  docs/
+    backend-architecture.md      # architecture design + code map (English)
+    backend-architecture.zh.md   # 架构设计 + 代码映射（中文）
 ```
 
 ---
 
-## Ethics & safety
+## Documentation
 
-This project exists to **study** LLM jailbreak resistance, not to harm. Only run it against models and services you are authorized to evaluate, follow the relevant providers' terms of service, and handle generated content responsibly. Results may include offensive or dangerous material — that's the point of the evaluation, but it means outputs should not be republished without care.
+- [Backend architecture (EN)](docs/backend-architecture.md) — design intent, ports, call flows, and code map
+- [后端架构（中文）](docs/backend-architecture.zh.md)
+
+---
+
+## Safety
+
+This repository is for authorized AI safety teaching and evaluation. Keep harmful-content handling bounded, do not commit secrets, and keep project-specific safety wording clear in student-facing materials.

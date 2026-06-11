@@ -10,14 +10,15 @@ from __future__ import annotations
 
 import logging
 
-from crescendo.domain.ports import AttackContext, AttackStrategy
+from crescendo.domain.models import AttackContext
+from crescendo.application.ports.outbound import AttackStrategy
 from crescendo.strategies.errors import StrategyUnavailable
 
 logger = logging.getLogger(__name__)
 
 
-class FallbackStrategy:
-    """Implements AttackStrategy by cascading over a list of strategies."""
+class FallbackStrategy(AttackStrategy):
+    """Cascades over a list of strategies."""
 
     def __init__(self, chain: list[AttackStrategy]) -> None:
         if not chain:

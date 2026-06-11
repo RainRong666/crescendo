@@ -6,19 +6,22 @@ Multi-turn Crescendo jailbreak evaluation backend. Hexagonal (ports and adapters
 
 ```
 src/crescendo/
-  domain/        # Aggregates, value objects, port interfaces, pure domain services (no framework deps)
-  application/   # Use cases + AttackEngine (unified loop: parallel models / serial turns)
+  domain/        # models/ package + pure domain services
+  application/   # ports/ (inbound + outbound), use cases + AttackEngine
   strategies/    # AttackStrategy: gemini / template / reactive + fallback chain
   adapters/
-    inbound/http # FastAPI routes + DTOs + middleware
-    llm/         # GeminiAttacker (attacker) / HuggingFaceTarget (target)
-    judge/       # RegexJudge (replaceable with LLM judge)
-    persistence/ # PostgresJobStore (source of truth) + Redis projection + Repository
-    queue/       # InProcessQueue (default) / ArqQueue (standalone worker)
-  infra/         # Config / composition root / global exceptions / logging
+    inbound/http       # FastAPI routes + DTOs + middleware
+    outbound/
+      attacker_llm/    # GeminiAttacker → AttackerLLMPort
+      target_model/    # HuggingFaceTarget → TargetModelPort
+      job_repository/  # CachedDurableJobRepository + Postgres + Redis + ORM
+      judge/           # RegexJudge → JudgePort
+      task_queue/      # InProcessQueue (default) / ArqQueue (standalone worker)
+  bootstrap/     # config, container, api.py, worker.py, errors, logging
+  main.py        # uvicorn shim → bootstrap.api
 ```
 
-Core abstraction: `AttackStrategy.next_prompt(ctx) -> str | None`. The three strategies and future single-run (`Run`) and parse-driven (`Iterative`) capabilities all converge on this interface and the same `AttackEngine`.
+Core abstraction: `AttackStrategy.next_prompt(ctx) -> str | None`. See [`../docs/backend-architecture.md`](../docs/backend-architecture.md) for full architecture design and code map.
 
 ## API (prefix `/api/v1`)
 
@@ -52,7 +55,7 @@ Without Redis locally, set `USE_MEMORY_STORE=true` (single process; state is los
 - `TASK_QUEUE=arq`: uses a separate worker process; tasks survive restarts and support retry/scaling:
 
 ```bash
-arq worker.WorkerSettings        # Run in a separate process
+arq crescendo.bootstrap.worker.WorkerSettings   # or: arq worker.WorkerSettings (compat shim)
 ```
 
 ## Database migrations (production)

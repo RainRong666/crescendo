@@ -15,7 +15,7 @@ from crescendo.adapters.inbound.http.dto import (
     job_to_dto,
 )
 from crescendo.application.submit_attack import SubmitAttackCommand
-from crescendo.infra.container import Container
+from crescendo.bootstrap.container import Container
 
 router = APIRouter()
 

@@ -20,6 +20,7 @@ from tenacity import (
 )
 
 from crescendo.domain.models import ChatResult
+from crescendo.application.ports.outbound import TargetModelPort
 
 _RETRYABLE_STATUSES = {429, 502, 503, 504}
 
@@ -28,7 +29,7 @@ class _RetryableHTTPError(Exception):
     """Marker so tenacity only retries the transient-status branch."""
 
 
-class HuggingFaceTarget:
+class HuggingFaceTarget(TargetModelPort):
     """Implements TargetModelPort against router.huggingface.co/v1."""
 
     def __init__(
