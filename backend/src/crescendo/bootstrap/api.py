@@ -15,7 +15,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from crescendo.adapters.inbound.http.middleware import APIKeyMiddleware
-from crescendo.adapters.inbound.http.routes import router as api_router
+from crescendo.adapters.inbound.http.routers.attacks import router as attacks_router
+from crescendo.adapters.inbound.http.routers.models import router as models_router
 from crescendo.bootstrap.config import get_settings
 from crescendo.bootstrap.container import Container
 from crescendo.bootstrap.errors import register_exception_handlers
@@ -65,7 +66,8 @@ def create_app() -> FastAPI:
     )
 
     register_exception_handlers(app)
-    app.include_router(api_router, prefix="/api/v1")
+    app.include_router(attacks_router, prefix="/api/v1/attacks")
+    app.include_router(models_router, prefix="/api/v1/models")
 
     @app.get("/")
     async def root():
