@@ -33,7 +33,7 @@ export function HomePage() {
       <div className="w-full py-3 border-b border-border-light">
         <div className="flex items-center justify-center">
           <span className="font-mono text-[11px] text-accent-primary text-glow-green tracking-[0.2em] uppercase">
-            HOUDINI - CRESCENDOMATION // MULTI-TURN JAILBREAK ENGINE
+            INXX.AI - CRESCENDOMATION // MULTI-TURN JAILBREAK ENGINE
           </span>
         </div>
       </div>

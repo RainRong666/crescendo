@@ -58,6 +58,12 @@ htmlcov/
 .tox/
 .nox/
 
+# Local Postgres cluster (pglocal dev server data dir)
+.pgdata/
+
+# Local-only personal runbook
+LOCAL_RUN.md
+
 # Vercel
 .vercel
 
