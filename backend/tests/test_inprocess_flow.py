@@ -2,8 +2,9 @@ import asyncio
 
 from crescendo.adapters.outbound.task_queue.inprocess import InProcessQueue
 from crescendo.application.attack_engine import AttackEngine
+from crescendo.application.ports.inbound import SubmitAttackCommand
 from crescendo.application.run_job import RunJobUseCase
-from crescendo.application.submit_attack import SubmitAttackCommand, SubmitAttackUseCase
+from crescendo.application.submit_attack import SubmitAttackUseCase
 from crescendo.domain.models import JobStatus, StrategyKind
 from conftest import FakeAttacker, FakeJudge, FakeRepo, FakeTarget
 

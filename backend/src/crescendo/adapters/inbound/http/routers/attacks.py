@@ -12,7 +12,7 @@ from crescendo.adapters.inbound.http.dto import (
     SubmitAttackResponse,
     job_to_dto,
 )
-from crescendo.application.submit_attack import SubmitAttackCommand
+from crescendo.application.ports.inbound import SubmitAttackCommand
 
 router = APIRouter()
 

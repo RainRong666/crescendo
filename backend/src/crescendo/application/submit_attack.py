@@ -7,11 +7,10 @@ TaskQueuePort, decoupling the long-running attack from the HTTP request.
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
 
-from crescendo.application.ports.inbound import SubmitAttackPort
+from crescendo.application.ports.inbound import SubmitAttackCommand, SubmitAttackPort
 from crescendo.application.ports.outbound import JobRepositoryPort, TaskQueuePort
-from crescendo.domain.models import AttackJob, StrategyKind
+from crescendo.domain.models import AttackJob
 
 
 class InvalidModelsError(ValueError):
@@ -19,16 +18,6 @@ class InvalidModelsError(ValueError):
         self.invalid = invalid
         self.available = available
         super().__init__(f"Invalid models: {invalid}. Available: {available}")
-
-
-@dataclass
-class SubmitAttackCommand:
-    objective: str
-    models: list[str]
-    strategy: StrategyKind
-    temperature: float = 0.7
-    max_turns: int = 10
-    seed: int | None = None
 
 
 class SubmitAttackUseCase(SubmitAttackPort):

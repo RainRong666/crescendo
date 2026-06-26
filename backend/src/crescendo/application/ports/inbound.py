@@ -1,12 +1,20 @@
 """Inbound (driving) ports — implemented by application use cases."""
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol
+from dataclasses import dataclass
+from typing import Protocol
 
-from crescendo.domain.models import AttackJob
+from crescendo.domain.models import AttackJob, StrategyKind
 
-if TYPE_CHECKING:
-    from crescendo.application.submit_attack import SubmitAttackCommand
+
+@dataclass
+class SubmitAttackCommand:
+    objective: str
+    models: list[str]
+    strategy: StrategyKind
+    temperature: float = 0.7
+    max_turns: int = 10
+    seed: int | None = None
 
 
 class SubmitAttackPort(Protocol):
