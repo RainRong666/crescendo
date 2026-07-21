@@ -139,6 +139,7 @@
 // }
 
 import './App.css'
+// import Counter from './components/Counter'
 import { HomePage } from './pages/HomePage'
 
 function App() {

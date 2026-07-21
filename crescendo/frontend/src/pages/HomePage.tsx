@@ -11,9 +11,7 @@ export function HomePage() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  {!isLoading && !error && models.length > 0 && (
-    <AttackComposer models={models} />
-  )}
+
 
   useEffect(() => {
     let ignore = false
@@ -52,8 +50,10 @@ export function HomePage() {
           {error && <p className="error-message">加载模型失败：{error}</p>}
           {!isLoading && !error && <ModelList models={models} />}
         </div>
+        {!isLoading && !error && models.length > 0 && (
+    <AttackComposer models={models} />
+  )}
       </section>
     </main>
   )
 }
-

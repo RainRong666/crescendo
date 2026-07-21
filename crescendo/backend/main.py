@@ -10,6 +10,7 @@ app = FastAPI(title="RAG Prompt Optimizer API", version="1.0")
 
 app.add_middleware(
     CORSMiddleware,
+    #这里localhost不能等同于IP:127.0.0.1
     allow_origins=["http://localhost:5173"],
     allow_credentials=False,
     allow_methods=["*"],

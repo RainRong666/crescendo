@@ -4,6 +4,8 @@ interface ModelListProps {
   models: ModelInfo[]
 }
 
+//这是react组件，因为这里代码中有HTML的代码形式
+
 export function ModelList({ models }: ModelListProps) {
   if (models.length === 0) {
     return <p className="status-message">当前没有可用模型。</p>
