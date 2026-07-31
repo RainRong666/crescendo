@@ -14,6 +14,7 @@ export function ModelList({ models }: ModelListProps) {
   return (
     <ul className="model-list">
       {models.map((model) => (
+        //li表示list
         <li className="model-item" key={model.id}>
           <strong>{model.id}</strong>
           <span>{model.huggingface_id}</span>

@@ -3,6 +3,7 @@ import { getModels } from '../api/models'
 import type { ModelInfo } from '../api/types'
 import { ModelList } from '../components/ModelList'
 import { AttackComposer } from '../components/attack/AttackComposer'
+import { RegisterForm } from '../components/auth/RegisterForm'
 
 
 
@@ -53,6 +54,7 @@ export function HomePage() {
         {!isLoading && !error && models.length > 0 && (
     <AttackComposer models={models} />
   )}
+        <RegisterForm />
       </section>
     </main>
   )

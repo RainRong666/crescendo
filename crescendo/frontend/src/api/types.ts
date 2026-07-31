@@ -26,3 +26,17 @@ export interface ModelInfo {
     models: string[]
     max_turns: number
   }
+
+  // ---------- 用户注册 ----------
+
+  export interface RegisterRequest {
+    email: string
+    password: string
+    first_name: string
+    last_name: string
+  }
+
+  export interface RegisterResponse {
+    message: string
+    email: string
+  }

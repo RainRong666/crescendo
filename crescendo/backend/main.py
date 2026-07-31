@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from routers.models import router as models_router
 from routers.attacks import router as attacks_router
+from routers.auth import router as auth_router
 
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -27,6 +28,7 @@ app.add_middleware(
 
 app.include_router(models_router)
 app.include_router(attacks_router)
+app.include_router(auth_router)
 
 
 @app.get("/")

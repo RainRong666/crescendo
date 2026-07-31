@@ -369,3 +369,16 @@ h1 {
     grid-template-columns: 1fr;
   }
 }
+
+/* 用户注册 */
+
+.register-section {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid #303642;
+}
+
+.register-section h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}

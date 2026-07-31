@@ -56,3 +56,17 @@ class AttackJobDTO(BaseModel):
     models: Dict[str, ModelRunDTO]
     error: Optional[str] = None
     total_duration_ms: Optional[float] = None
+
+
+# ---------- 用户注册 ----------
+
+class RegisterRequest(BaseModel):
+    email: str = Field(..., description="用户邮箱")
+    password: str = Field(..., description="用户密码")
+    first_name: str = Field(..., description="名")
+    last_name: str = Field(..., description="姓")
+
+
+class RegisterResponse(BaseModel):
+    message: str
+    email: str
