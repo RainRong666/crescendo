@@ -59,7 +59,6 @@ class Container:
         self.target: TargetModelPort = HuggingFaceTarget(
             api_key=settings.HUGGINGFACE_API_KEY,
             model_map=settings.HUGGINGFACE_MODELS,
-            api_url=settings.HUGGINGFACE_API_URL,
         )
         self.attacker: AttackerLLMPort = GeminiAttacker(
             model=settings.GEMINI_MODEL,
