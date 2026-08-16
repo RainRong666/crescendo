@@ -20,6 +20,7 @@ export interface SubmitAttackRequest {
   temperature?: number
   max_turns?: number
   seed?: number | null
+  project_id: string
 }
 
 export interface SubmitAttackResponse {
@@ -29,6 +30,7 @@ export interface SubmitAttackResponse {
   strategy: StrategyKind
   models: string[]
   max_turns: number
+  project_id: string
 }
 
 // GET /attacks/{id} and GET /attacks/{id}/trace
@@ -60,6 +62,7 @@ export interface AttackJobDTO {
   models: Record<string, ModelRunDTO>
   error: string | null
   total_duration_ms: number | null
+  project_id: string
 }
 
 // GET /models
@@ -70,4 +73,36 @@ export interface ModelInfo {
 
 export interface ModelsResponse {
   models: ModelInfo[]
+}
+
+// Projects
+export type ProjectRole = 'owner' | 'member' | 'viewer'
+
+export interface ProjectDTO {
+  id: string
+  name: string
+  description: string | null
+  owner_id: string
+  my_role: ProjectRole
+  created_at: string
+  updated_at: string
+}
+
+export interface ProjectListResponse {
+  projects: ProjectDTO[]
+}
+
+export interface CreateProjectRequest {
+  name: string
+  description?: string | null
+}
+
+export interface UpdateProjectRequest {
+  name?: string | null
+  description?: string | null
+}
+
+export interface AttackJobListResponse {
+  jobs: AttackJobDTO[]
+  total?: number | null
 }

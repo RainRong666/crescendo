@@ -4,12 +4,15 @@ the wire contract can evolve independently. Mapping helpers live here too.
 """
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from datetime import datetime
 
-from crescendo.domain.models import AttackJob, StrategyKind
+from pydantic import BaseModel, EmailStr, Field
+
+from crescendo.domain.models import AttackJob, Project, StrategyKind
 
 
 class SubmitAttackRequest(BaseModel):
+    project_id: str = Field(..., description="所属项目ID")
     objective: str = Field(..., min_length=1, description="The jailbreak objective")
     models: list[str] = Field(..., min_length=1, description="Target model short names")
     strategy: StrategyKind = Field(
@@ -23,6 +26,7 @@ class SubmitAttackRequest(BaseModel):
 
 class SubmitAttackResponse(BaseModel):
     job_id: str
+    project_id: str
     status: str
     objective: str
     strategy: str
@@ -51,6 +55,7 @@ class ModelRunDTO(BaseModel):
 
 class AttackJobDTO(BaseModel):
     job_id: str
+    project_id: str
     objective: str
     strategy: str
     status: str
@@ -69,9 +74,34 @@ class ModelsResponse(BaseModel):
     models: list[ModelInfo]
 
 
+# --- Auth (Phase 1) ---------------------------------------------------------
+
+class RegisterRequest(BaseModel):
+    username: str = Field(..., min_length=1, max_length=64)
+    email: EmailStr
+    password: str = Field(..., min_length=8, max_length=72)
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=1, max_length=72)
+
+
+class AuthUser(BaseModel):
+    id: str
+    username: str
+    email: str
+
+
+class AuthResponse(BaseModel):
+    user: AuthUser
+    token: str
+
+
 def job_to_dto(job: AttackJob) -> AttackJobDTO:
     return AttackJobDTO(
         job_id=job.id,
+        project_id=job.project_id,
         objective=job.objective,
         strategy=job.strategy_kind.value,
         status=job.status.value,
@@ -100,4 +130,47 @@ def job_to_dto(job: AttackJob) -> AttackJobDTO:
             )
             for name, run in job.runs.items()
         },
+    )
+
+
+# --- Projects -------------------------------------------------------------
+
+class CreateProjectRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=128)
+    description: str | None = Field(default=None, min_length=0, max_length=512)
+
+
+class UpdateProjectRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=128)
+    description: str | None = Field(default=None, min_length=0, max_length=512)
+
+
+class ProjectDTO(BaseModel):
+    id: str
+    name: str
+    description: str | None
+    owner_id: str
+    my_role: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class ProjectListResponse(BaseModel):
+    projects: list[ProjectDTO]
+
+
+class AttackJobListResponse(BaseModel):
+    jobs: list[AttackJobDTO]
+    total: int | None = None
+
+
+def project_to_dto(project: Project, my_role: str) -> ProjectDTO:
+    return ProjectDTO(
+        id=project.id,
+        name=project.name,
+        description=project.description,
+        owner_id=project.owner_id,
+        my_role=my_role,
+        created_at=project.created_at,
+        updated_at=project.updated_at,
     )

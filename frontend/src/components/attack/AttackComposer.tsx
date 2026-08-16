@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowRight, ChevronDown, Crosshair, SlidersHorizontal } from 'lucide-react'
+import { ArrowRight, ChevronDown, Crosshair, SlidersHorizontal, AlertCircle } from 'lucide-react'
 import { motion, AnimatePresence } from 'motion/react'
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { useAttackStore } from '@/features/attack/useAttackStore'
+import { useProjectStore } from '@/features/project/useProjectStore'
 import type { ModelInfo, StrategyKind } from '@/api/types'
 
 interface AttackComposerProps {
@@ -62,11 +63,13 @@ export function AttackComposer({ models, onLaunch }: AttackComposerProps) {
     submitError,
   } = useAttackStore()
 
+  const currentProjectId = useProjectStore((s) => s.currentProjectId)
+
   const { textareaRef, adjustHeight } = useAutoResizeTextarea(72, 300)
   const [modelMenuOpen, setModelMenuOpen] = useState(false)
   const [advancedOpen, setAdvancedOpen] = useState(false)
 
-  const canSubmit = Boolean(objective.trim()) && selectedModels.length > 0 && !isSubmitting
+  const canSubmit = Boolean(objective.trim()) && selectedModels.length > 0 && !isSubmitting && Boolean(currentProjectId)
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && objective.trim()) {
@@ -328,6 +331,21 @@ export function AttackComposer({ models, onLaunch }: AttackComposerProps) {
                 </div>
               </div>
             </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* No project hint */}
+      <AnimatePresence>
+        {!currentProjectId && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="mt-3 p-3 bg-accent-primary/10 border border-accent-primary/30 rounded-md font-mono text-xs text-accent-primary text-glow-green flex items-center gap-2"
+          >
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>请先选择或创建项目</span>
           </motion.div>
         )}
       </AnimatePresence>

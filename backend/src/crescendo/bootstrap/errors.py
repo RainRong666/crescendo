@@ -11,6 +11,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from crescendo.application.manage_projects import ProjectNotFoundError
 from crescendo.application.query_attack import JobNotFoundError
 from crescendo.application.submit_attack import InvalidModelsError
 
@@ -19,7 +20,11 @@ logger = logging.getLogger(__name__)
 
 def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(JobNotFoundError)
-    async def _not_found(request: Request, exc: JobNotFoundError):
+    async def _job_not_found(request: Request, exc: JobNotFoundError):
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+    @app.exception_handler(ProjectNotFoundError)
+    async def _project_not_found(request: Request, exc: ProjectNotFoundError):
         return JSONResponse(status_code=404, content={"detail": str(exc)})
 
     @app.exception_handler(InvalidModelsError)
@@ -28,6 +33,18 @@ def register_exception_handlers(app: FastAPI) -> None:
             status_code=400,
             content={"detail": str(exc), "available": exc.available},
         )
+
+    # Phase 1 auth errors
+    from crescendo.application.auth.register import EmailAlreadyRegisteredError
+    from crescendo.application.auth.login import InvalidCredentialsError
+
+    @app.exception_handler(EmailAlreadyRegisteredError)
+    async def _email_taken(request: Request, exc: EmailAlreadyRegisteredError):
+        return JSONResponse(status_code=409, content={"detail": "Email already registered"})
+
+    @app.exception_handler(InvalidCredentialsError)
+    async def _invalid_creds(request: Request, exc: InvalidCredentialsError):
+        return JSONResponse(status_code=401, content={"detail": "Invalid email or password"})
 
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception):

@@ -48,6 +48,7 @@ class AttackJob:
     """Aggregate root: one evaluation submission across N models."""
 
     id: str
+    project_id: str
     objective: str
     strategy_kind: StrategyKind
     max_turns: int
@@ -65,6 +66,7 @@ class AttackJob:
         cls,
         *,
         job_id: str,
+        project_id: str,
         objective: str,
         models: list[str],
         strategy_kind: StrategyKind,
@@ -74,6 +76,7 @@ class AttackJob:
     ) -> AttackJob:
         return cls(
             id=job_id,
+            project_id=project_id,
             objective=objective,
             strategy_kind=strategy_kind,
             max_turns=max_turns,

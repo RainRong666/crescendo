@@ -56,6 +56,11 @@ class Settings(BaseSettings):
     ALLOWED_ORIGINS: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
     ALLOWED_ORIGIN_REGEX: str | None = None
 
+    # Auth (Phase 1) - JWT
+    JWT_SECRET: str = ""
+    JWT_ALGORITHM: str = "HS256"
+    JWT_EXPIRE_MINUTES: int = 30
+
     model_config = SettingsConfigDict(
         env_file=_ENV_FILE,
         env_file_encoding="utf-8",
@@ -84,6 +89,8 @@ class Settings(BaseSettings):
             missing.append("DATABASE_URL")
         if not self.REDIS_URL and not self.USE_MEMORY_STORE:
             missing.append("REDIS_URL (or set USE_MEMORY_STORE=true for dev)")
+        if not self.JWT_SECRET:
+            missing.append("JWT_SECRET")
         if missing:
             raise ValueError(
                 "Missing required configuration: " + ", ".join(missing)

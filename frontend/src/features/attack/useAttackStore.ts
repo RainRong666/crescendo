@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { submitAttack } from '@/api/attacks'
 import { toErrorMessage } from '@/api/http'
+import { useProjectStore } from '@/features/project/useProjectStore'
 import type { StrategyKind } from '@/api/types'
 
 /**
@@ -64,7 +65,8 @@ export const useAttackStore = create<AttackState>((set, get) => ({
 
   submit: async () => {
     const { objective, selectedModels, strategy, maxTurns, temperature, seed } = get()
-    if (!objective.trim() || selectedModels.length === 0) return null
+    const projectId = useProjectStore.getState().currentProjectId
+    if (!objective.trim() || selectedModels.length === 0 || !projectId) return null
 
     set({ isSubmitting: true, submitError: null })
     try {
@@ -75,6 +77,7 @@ export const useAttackStore = create<AttackState>((set, get) => ({
         temperature,
         max_turns: maxTurns,
         seed,
+        project_id: projectId,
       })
       set({ isSubmitting: false })
       return res.job_id

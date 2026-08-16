@@ -37,18 +37,32 @@ class CachedDurableJobRepository(JobRepositoryPort):
         await self._store.create_job(job)
         await self._project("init_job", self._projection.init_job(job))
 
-    async def get(self, job_id: str) -> AttackJob | None:
-        try:
-            cached = await self._projection.get_job(job_id)
-        except Exception as e:  # noqa: BLE001
-            logger.warning("Redis projection read failed: %s", e)
-            cached = None
-        if cached is not None:
-            return cached
-        job = await self._store.load_job(job_id)
-        if job is not None:
-            await self._project("rewarm", self._projection.init_job(job))
+    async def get(
+        self, job_id: str, *, visible_project_ids: set[str] | None = None
+    ) -> AttackJob | None:
+        # We always ask durable store first for permission checks — the Redis
+        # projection has no visibility into user-specific project ACLs.
+        job = await self._store.load_job(job_id, visible_project_ids=visible_project_ids)
+        if job is None:
+            return None
+        # Best-effort rewarm cache
+        await self._project("rewarm", self._projection.init_job(job))
         return job
+
+    async def list_for_project(
+        self,
+        project_id: str,
+        *,
+        limit: int = 50,
+        offset: int = 0,
+        visible_project_ids: set[str] | None = None,
+    ) -> list[AttackJob]:
+        return await self._store.list_jobs(
+            project_id,
+            limit=limit,
+            offset=offset,
+            visible_project_ids=visible_project_ids,
+        )
 
     async def append_turn(self, job_id: str, model: str, turn: Turn) -> None:
         await self._store.append_turn(job_id, model, turn)

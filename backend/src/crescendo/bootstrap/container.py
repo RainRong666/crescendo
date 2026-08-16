@@ -20,10 +20,19 @@ from crescendo.adapters.outbound.job_repository.redis_client import (
 from crescendo.adapters.outbound.job_repository.redis_projection import RedisJobProjection
 from crescendo.adapters.outbound.job_repository.repository import CachedDurableJobRepository
 from crescendo.adapters.outbound.judge.regex_judge import RegexJudge
+from crescendo.adapters.outbound.project_repository.postgres_project_store import (
+    PostgresProjectStore,
+)
 from crescendo.adapters.outbound.target_model.huggingface_target import HuggingFaceTarget
 from crescendo.adapters.outbound.task_queue.arq_queue import ArqQueue
 from crescendo.adapters.outbound.task_queue.inprocess import InProcessQueue
+from crescendo.adapters.outbound.user_repository.postgres_user_store import PostgresUserStore
+from crescendo.application.auth.hash import BcryptPasswordHasher
+from crescendo.application.auth.jwt_service import JwtService
+from crescendo.application.auth.login import LoginUseCase
+from crescendo.application.auth.register import RegisterUseCase
 from crescendo.application.attack_engine import AttackEngine
+from crescendo.application.manage_projects import ProjectManagementUseCase
 from crescendo.application.ports.outbound import (
     AttackerLLMPort,
     JobRepositoryPort,
@@ -31,7 +40,12 @@ from crescendo.application.ports.outbound import (
     TargetModelPort,
     TaskQueuePort,
 )
-from crescendo.application.ports.inbound import QueryAttackPort, RunJobPort, SubmitAttackPort
+from crescendo.application.ports.inbound import (
+    ProjectManagementPort,
+    QueryAttackPort,
+    RunJobPort,
+    SubmitAttackPort,
+)
 from crescendo.application.query_attack import QueryAttackUseCase
 from crescendo.application.run_job import RunJobUseCase
 from crescendo.application.submit_attack import SubmitAttackUseCase
@@ -52,6 +66,7 @@ class Container:
             else LocalRedisClient(settings.REDIS_URL)
         )
         self.store = PostgresJobStore(settings.DATABASE_URL)
+        self.project_store = PostgresProjectStore(settings.DATABASE_URL)
         self.projection = RedisJobProjection(self.redis, ttl=settings.JOB_TTL)
         self.repo: JobRepositoryPort = CachedDurableJobRepository(self.store, self.projection)
 
@@ -63,6 +78,20 @@ class Container:
         self.attacker: AttackerLLMPort = GeminiAttacker(
             model=settings.GEMINI_MODEL,
             api_key=settings.GOOGLE_API_KEY,
+        )
+        # Phase 1 auth wiring
+        self.user_store = PostgresUserStore(settings.DATABASE_URL)
+        self.password_hasher = BcryptPasswordHasher()
+        self.jwt_service = JwtService(
+            secret=settings.JWT_SECRET,
+            algorithm=settings.JWT_ALGORITHM,
+            expire_minutes=settings.JWT_EXPIRE_MINUTES,
+        )
+        self.register_use_case = RegisterUseCase(
+            user_repo=self.user_store, hasher=self.password_hasher, jwt=self.jwt_service
+        )
+        self.login_use_case = LoginUseCase(
+            user_repo=self.user_store, hasher=self.password_hasher, jwt=self.jwt_service
         )
         self.engine = AttackEngine(repo=self.repo, target=self.target, judge=self.judge)
         self.run_job: RunJobPort = RunJobUseCase(
@@ -80,18 +109,33 @@ class Container:
             repo=self.repo,
             queue=self.queue,
             available_models=settings.AVAILABLE_MODELS,
+            project_store=self.project_store,
         )
-        self.query_attack: QueryAttackPort = QueryAttackUseCase(repo=self.repo)
+        self.query_attack: QueryAttackPort = QueryAttackUseCase(
+            repo=self.repo,
+            project_store=self.project_store,
+        )
+        self.manage_projects: ProjectManagementPort = ProjectManagementUseCase(
+            project_store=self.project_store,
+        )
 
     async def startup(self, *, create_schema: bool = False) -> None:
         await self.redis.connect()
         if create_schema:
             await self.store.create_schema()
+        await self._run_backfill()
         logger.info(
             "Container started (queue=%s, redis=%s)",
             self.settings.TASK_QUEUE,
             type(self.redis).__name__,
         )
+
+    async def _run_backfill(self) -> None:
+        for uid in await self.user_store.list_all_ids():
+            default_proj = await self.project_store.ensure_default_project_for(uid)
+            updated = await self.project_store.backfill_orphan_jobs(uid, default_proj.id)
+            if updated:
+                logger.info("Backfilled %d orphan jobs for user %s", updated, uid)
 
     async def shutdown(self) -> None:
         try:
@@ -100,6 +144,10 @@ class Container:
             pass
         try:
             await self.store.dispose()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            await self.project_store.dispose()
         except Exception:  # noqa: BLE001
             pass
         close = getattr(self.queue, "close", None)

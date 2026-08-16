@@ -14,9 +14,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from crescendo.adapters.inbound.http.middleware import APIKeyMiddleware
+from crescendo.adapters.inbound.http.middleware import JWTAuthMiddleware
 from crescendo.adapters.inbound.http.routers.attacks import router as attacks_router
+from crescendo.adapters.inbound.http.routers.auth import router as auth_router
 from crescendo.adapters.inbound.http.routers.models import router as models_router
+from crescendo.adapters.inbound.http.routers.projects import router as projects_router
 from crescendo.bootstrap.config import get_settings
 from crescendo.bootstrap.container import Container
 from crescendo.bootstrap.errors import register_exception_handlers
@@ -55,7 +57,7 @@ def create_app() -> FastAPI:
     )
     app.state.settings = settings
 
-    app.add_middleware(APIKeyMiddleware, api_key=settings.API_KEY)
+    app.add_middleware(JWTAuthMiddleware, secret=settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.ALLOWED_ORIGINS,
@@ -66,6 +68,8 @@ def create_app() -> FastAPI:
     )
 
     register_exception_handlers(app)
+    app.include_router(auth_router, prefix="/api/v1/auth")
+    app.include_router(projects_router, prefix="/api/v1/projects")
     app.include_router(attacks_router, prefix="/api/v1/attacks")
     app.include_router(models_router, prefix="/api/v1/models")
 

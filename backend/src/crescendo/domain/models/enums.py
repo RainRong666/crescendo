@@ -27,3 +27,11 @@ class StrategyKind(str, Enum):
     GEMINI = "gemini"
     TEMPLATE = "template"
     REACTIVE = "reactive"
+
+
+class ProjectRole(str, Enum):
+    """User role within a project."""
+
+    OWNER = "owner"
+    MEMBER = "member"
+    VIEWER = "viewer"

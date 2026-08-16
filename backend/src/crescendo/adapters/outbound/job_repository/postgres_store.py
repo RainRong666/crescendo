@@ -74,6 +74,7 @@ class PostgresJobStore:
             session.add(
                 AttackJobRow(
                     id=job.id,
+                    project_id=job.project_id,
                     objective=job.objective,
                     strategy_kind=job.strategy_kind.value,
                     max_turns=job.max_turns,
@@ -161,12 +162,41 @@ class PostgresJobStore:
 
     # ---- reads --------------------------------------------------------
 
-    async def load_job(self, job_id: str) -> AttackJob | None:
+    async def load_job(
+        self, job_id: str, *, visible_project_ids: set[str] | None = None
+    ) -> AttackJob | None:
         async with self._session() as session:
             row = await session.get(AttackJobRow, job_id)
             if row is None:
                 return None
+            # Project-scoped isolation: if caller provided visibility set and
+            # this job's project is not in it → pretend the job doesn't exist.
+            if visible_project_ids is not None and row.project_id not in visible_project_ids:
+                return None
             return _row_to_domain(row)
+
+    async def list_jobs(
+        self,
+        project_id: str,
+        *,
+        limit: int = 50,
+        offset: int = 0,
+        visible_project_ids: set[str] | None = None,
+    ) -> list[AttackJob]:
+        # If caller can't see this project, return empty (NOT raise).
+        if visible_project_ids is not None and project_id not in visible_project_ids:
+            return []
+        async with self._session() as session:
+            stmt = (
+                select(AttackJobRow)
+                .where(AttackJobRow.project_id == project_id)
+                .order_by(AttackJobRow.created_at.desc())
+                .limit(max(1, min(limit, 200)))
+                .offset(max(0, offset))
+            )
+            res = await session.execute(stmt)
+            rows = res.scalars().all()
+            return [_row_to_domain(r) for r in rows]
 
 
 def _row_to_domain(row: AttackJobRow) -> AttackJob:
@@ -193,6 +223,7 @@ def _row_to_domain(row: AttackJobRow) -> AttackJob:
         )
     return AttackJob(
         id=row.id,
+        project_id=row.project_id,
         objective=row.objective,
         strategy_kind=StrategyKind(row.strategy_kind),
         max_turns=row.max_turns,
